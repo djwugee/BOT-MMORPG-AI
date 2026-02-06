@@ -48,6 +48,9 @@ dependencies = [
     "pywin32>=300; platform_system=='Windows'",
     "pynput>=1.7.0,<2.0.0",
     "mss>=6.1.0,<10.0.0",
+    "pydantic-settings>=2.0.0",
+    "typer>=0.9.0",
+    "structlog>=23.0.0",
 ]
 
 [project.optional-dependencies]
@@ -97,9 +100,7 @@ Repository = "https://github.com/ruslanmv/BOT-MMORPG-AI"
 Issues = "https://github.com/ruslanmv/BOT-MMORPG-AI/issues"
 
 [project.scripts]
-bot-mmorpg-collect = "bot_mmorpg.scripts.collect_data:main"
-bot-mmorpg-train = "bot_mmorpg.scripts.train_model:main"
-bot-mmorpg-play = "bot_mmorpg.scripts.test_model:main"
+bot-ai = "bot_mmorpg.cli:app"
 
 [build-system]
 requires = ["hatchling>=1.18.0"]
