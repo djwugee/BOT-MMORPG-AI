@@ -83,9 +83,9 @@ with the x and y, your %s are out of 16393
     paused = False
     mode_choice = 0
 
-    screen = grab_screen(region=(0,40,GAME_WIDTH,GAME_HEIGHT+40))
-    screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
-    prev = cv2.resize(screen, (160,90))
+    # Optimized: Use hardware-accelerated resize and direct BGR capture
+    screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT + 40), target_size=(160, 90))
+    prev = screen
 
     t_minus = prev
     t_now = prev
@@ -94,28 +94,28 @@ with the x and y, your %s are out of 16393
     while(True):
         
         if not paused:
-            screen = grab_screen(region=(0,40,GAME_WIDTH,GAME_HEIGHT+40))
-            screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
+            # Optimized: Use hardware-accelerated resize and direct BGR capture
+            screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT + 40), target_size=(160, 90))
 
             last_time = time.time()
-            screen = cv2.resize(screen, (160,90))
 
             delta_view = delta_images(t_minus, t_now, t_plus)
             retval, delta_view = cv2.threshold(delta_view, 16, 255, 3)
             cv2.normalize(delta_view, delta_view, 0, 255, cv2.NORM_MINMAX)
-            img_count_view = cv2.cvtColor(delta_view, cv2.COLOR_RGB2GRAY)
+            # Optimized: Use BGR2GRAY as input is now BGR
+            img_count_view = cv2.cvtColor(delta_view, cv2.COLOR_BGR2GRAY)
             delta_count = cv2.countNonZero(img_count_view)
-            dst = cv2.addWeighted(screen,1.0, delta_view,0.6,0)
+            dst = cv2.addWeighted(screen, 1.0, delta_view, 0.6, 0)
 
-            now=time.time()
+            now = time.time()
             delta_count_last = delta_count
 
             t_minus = t_now
             t_now = t_plus
             t_plus = screen
-            t_plus = cv2.blur(t_plus,(4,4))
+            t_plus = cv2.blur(t_plus, (4, 4))
 
-            o_prediction = model.predict([screen.reshape(160,90,3)])[0]
+            o_prediction = model.predict([screen.reshape(160, 90, 3)])[0]
             #                                              w     s     a    d    wa    wd    sa   sd    nk
             prediction = np.array(o_prediction) * np.array([4.5, 0.1, 0.1, 0.1,  1.8,   1.8, 0.5, 0.5, 0.2])
 

@@ -84,23 +84,11 @@ def main(file_name, starting_value):
     while(True):
         
         if not paused:
-            screen = grab_screen(region=(0,40,1920,1120))
-
-            # 800x600 windowed mode
-            #screen = grab_screen(region=(0,40,800,640))
-
-
-
+            # Optimized: Use hardware-accelerated resize and direct BGR capture
+            # This avoids redundant CPU-based resizing and color space conversions
+            screen = grab_screen(region=(0, 40, 1920, 1120), target_size=(480, 270))
 
             last_time = time.time()
-            # resize to something a bit more acceptable for a CNN
-            screen = cv2.resize(screen, (480,270))
-
-            #screen = cv2.resize(screen, (160,120))
-
-
-            # run a color convert:
-            screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
             
             keys = key_check()
             #print(keys)

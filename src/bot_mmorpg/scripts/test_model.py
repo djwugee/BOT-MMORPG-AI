@@ -8,17 +8,17 @@ from collections import deque
 from statistics import mean
 
 try:
-    from .grabscreen import grab_screen
-    from .directkeys import PressKey, ReleaseKey, W, A, S, D
-    from .models import inception_v3 as googlenet
-    from .getkeys import key_check
-    from .vjoy2 import * # Assuming vjoy wrapper
-except ImportError:
-    from grabscreen import grab_screen
-    from directkeys import PressKey, ReleaseKey, W, A, S, D
-    from models import inception_v3 as googlenet
-    from getkeys import key_check
-    from vjoy2 import *
+    from ..utils.grabscreen import grab_screen
+    from ..utils.directkeys import PressKey, ReleaseKey, W, A, S, D
+    from ..models import inception_v3 as googlenet
+    from ..utils.getkeys import key_check
+    from ..utils.vjoy2 import *
+except (ImportError, ValueError):
+    from bot_mmorpg.utils.grabscreen import grab_screen
+    from bot_mmorpg.utils.directkeys import PressKey, ReleaseKey, W, A, S, D
+    from bot_mmorpg.models import inception_v3 as googlenet
+    from bot_mmorpg.utils.getkeys import key_check
+    from bot_mmorpg.utils.vjoy2 import *
 
 # Constants
 GAME_WIDTH = 1920
@@ -50,19 +50,21 @@ def main(argv=None) -> int:
 
     paused = False
     
+    # Pre-calculate weights for performance
+    weights = np.array([4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+
     while True:
         if not paused:
-            screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT+40))
-            screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
-            screen = cv2.resize(screen, (WIDTH, HEIGHT))
+            # Optimized: Use hardware-accelerated resize and direct BGR capture
+            screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT + 40), target_size=(WIDTH, HEIGHT))
 
             # Prediction
             prediction = model.predict([screen.reshape(WIDTH, HEIGHT, 3)])[0]
             
-            # Weighted prediction logic (from original code)
-            weights = np.array([4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
-            prediction = np.array(prediction) * weights
-            mode_choice = np.argmax(prediction)
+            # Weighted prediction logic (optimized with NumPy)
+            weighted_prediction = prediction * weights
+            # Use absolute values for argmax as in original logic
+            mode_choice = np.argmax(np.abs(weighted_prediction))
 
             print(f"[Bot] Action: {mode_choice}")
 

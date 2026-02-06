@@ -1,0 +1,3 @@
+## 2026-01-21 - [Screen Capture and Inference Loop Optimization]
+**Learning:** The legacy bot scripts in this codebase had significant overhead due to per-frame GDI resource allocation and redundant color space conversions (swapping RGB/BGR twice). Hardware-accelerated resizing via GDI's `StretchBlt` is much more efficient than `cv2.resize` in CPU.
+**Action:** Always reuse GDI DCs/Bitmaps in real-time capture loops. Return BGR directly from capture utilities to match OpenCV's native format and minimize processing latency. Vectorize prediction post-processing using NumPy to avoid Python loop overhead.

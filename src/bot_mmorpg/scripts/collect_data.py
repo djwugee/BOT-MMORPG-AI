@@ -6,16 +6,16 @@ import numpy as np
 import time
 from pathlib import Path
 
-# IMPORTANT: Ensure these helper modules are in the same folder or python path
+# IMPORTANT: Use optimized utilities from the utils package
 try:
-    from .grabscreen import grab_screen
-    from .getkeys import key_check
-    from .getgamepad import gamepad_check
-except ImportError:
-    # Fallback if running directly
-    from grabscreen import grab_screen
-    from getkeys import key_check
-    from getgamepad import gamepad_check
+    from ..utils.grabscreen import grab_screen
+    from ..utils.getkeys import key_check
+    from ..utils.getgamepad import gamepad_check
+except (ImportError, ValueError):
+    # Fallback if running directly as a script
+    from bot_mmorpg.utils.grabscreen import grab_screen
+    from bot_mmorpg.utils.getkeys import key_check
+    from bot_mmorpg.utils.getgamepad import gamepad_check
 
 def keys_to_output(keys):
     """One-hot encode keyboard input [W, S, A, D, WA, WD, SA, SD, NOKEY]"""
@@ -68,12 +68,9 @@ def main(argv=None) -> int:
     
     while True:
         if not paused:
-            # Capture Screen
-            screen = grab_screen(region=(0, 40, 1920, 1120))
-            # Resize
-            screen = cv2.resize(screen, (480, 270))
-            # Convert Color
-            screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
+            # Optimized: Use hardware-accelerated resize and direct BGR capture
+            # This avoids redundant CPU-based resizing and color space conversions
+            screen = grab_screen(region=(0, 40, 1920, 1120), target_size=(480, 270))
 
             # Capture Input
             keys = key_check()

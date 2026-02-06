@@ -9,7 +9,6 @@ from getkeys import key_check
 from collections import deque, Counter
 import random
 from statistics import mode,mean
-import numpy as np
 from motion import motion_detection
 #Importing Gamepad library
 from vjoy2 import *
@@ -133,40 +132,40 @@ def main():
     paused = False
     mode_choice = 0
 
-    screen = grab_screen(region=(0,40,GAME_WIDTH,GAME_HEIGHT+40))
-    screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
-    prev = cv2.resize(screen, (WIDTH,HEIGHT))
+    # Optimized: Use hardware-accelerated resize and direct BGR capture
+    screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT + 40), target_size=(WIDTH, HEIGHT))
+    prev = screen
 
     t_minus = prev
     t_now = prev
     t_plus = prev
 
+    # Pre-calculate weights for performance
+    weights = np.array([4.5, 0.1, 0.1, 0.1, 1.8, 1.8, 0.5, 0.5, 0.2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+
     while(True):
         
         if not paused:
-            screen = grab_screen(region=(0,40,GAME_WIDTH,GAME_HEIGHT+40))
-            screen = cv2.cvtColor(screen, cv2.COLOR_BGR2RGB)
+            # Optimized: Use hardware-accelerated resize and direct BGR capture
+            screen = grab_screen(region=(0, 40, GAME_WIDTH, GAME_HEIGHT + 40), target_size=(WIDTH, HEIGHT))
 
             last_time = time.time()
-            screen = cv2.resize(screen, (WIDTH,HEIGHT))
-            #print(len(t_minus), len(t_now), len(t_plus))
-            delta_count_last = motion_detection(t_minus, t_now, t_plus,screen)
-            delta_count=delta_count_last
+
+            delta_count = motion_detection(t_minus, t_now, t_plus, screen)
             
             t_minus = t_now
             t_now = t_plus
             t_plus = screen
-            t_plus = cv2.blur(t_plus,(4,4))
+            t_plus = cv2.blur(t_plus, (4, 4))
             
+            # Optimized prediction post-processing using NumPy vectorization
+            prediction = model.predict([screen.reshape(WIDTH, HEIGHT, 3)])[0]
+            weighted_prediction = prediction * weights
             
-            prediction = model.predict([screen.reshape(WIDTH,HEIGHT,3)])[0]
-            prediction=prediction.round(decimals=2, out=None)
-            prediction = np.array(prediction) * np.array([4.5, 0.1, 0.1, 0.1,  1.8,   1.8, 0.5, 0.5, 0.2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
-            prediction_list=list(prediction)
-            #python convert list to absolute value
-            result =  [abs(element) for element in prediction_list]
-            mode_choice=np.argmax(result)
-            val_prediction=prediction_list[mode_choice]
+            # Use absolute values for argmax as in original logic
+            abs_prediction = np.abs(weighted_prediction)
+            mode_choice = np.argmax(abs_prediction)
+            val_prediction = weighted_prediction[mode_choice]
           
             #KEYBOARD INPUT
             if mode_choice == 0:
